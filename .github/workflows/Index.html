@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مكتبة الأفلام والمسلسلات</title>
+  <style>
+    /* =====================================================================
+       Design Tokens & Dark Cinematic Theme (Zero External Dependencies)
+       ===================================================================== */
+    :root {
+      --bg-base: #090c12;
+      --bg-surface: #111622;
+      --bg-elevated: #171e2e;
+      --bg-hover: #1e273c;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+
+      --text-primary: #f3f6fc;
+      --text-secondary: #a4b0c6;
+      --text-muted: #6c7891;
+
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+
+      --status-watching: #f59e0b;
+      --status-watchlist: #38bdf8;
+      --status-completed: #22c55e;
+      --status-upcoming: #a855f7;
+      --danger: #ef4444;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.11), transparent 38%),
+        radial-gradient(circle at 88% 8%, rgba(168, 85, 247, 0.09), transparent 40%),
+        var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+    }
+
+    /* =====================================================================
+       Header & Actions
+       ===================================================================== */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: linear-gradient(145deg, rgba(23, 30, 46, 0.94), rgba(14, 19, 30, 0.96));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 9px 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      border-color: transparent;
+      color: #06101a;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .view-toggle button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .view-toggle button.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+
+    /* =====================================================================
+       Quick Stats Strip
+       ===================================================================== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+      text-align: right;
+    }
+
+    .stat-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .stat-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 2px;
+      display: block;
+      color: #ffffff !important;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       Filters Bar
+       ===================================================================== */
+    .filters-panel {
+      display: grid;
+      grid-template-columns: 2fr repeat(3, minmax(145px, 1fr));
+      gap: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .filters-panel {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .filters-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+    }
+
+    /* =====================================================================
+       Badges & Status Colors
+       ===================================================================== */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .type-badge {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    .status-watching { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .status-watchlist { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+    .status-completed { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .status-upcoming { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.35); }
+
+    /* Platform badges */
+    .plat-Netflix { background: rgba(229, 9, 20, 0.18); color: #ff7b82; border-color: rgba(229, 9, 20, 0.4); }
+    .plat-Disney  { background: rgba(37, 99, 235, 0.2); color: #93c5fd; border-color: rgba(59, 130, 246, 0.42); }
+    .plat-Prime   { background: rgba(14, 165, 233, 0.18); color: #7dd3fc; border-color: rgba(14, 165, 233, 0.4); }
+    .plat-Shahid  { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
+    .plat-OSN     { background: rgba(236, 72, 153, 0.18); color: #f9a8d4; border-color: rgba(236, 72, 153, 0.4); }
+    .plat-Starz   { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.4); }
+    .plat-TOD     { background: rgba(20, 184, 166, 0.18); color: #5eead4; border-color: rgba(20, 184, 166, 0.4); }
+    .plat-Laptop  { background: rgba(100, 116, 139, 0.22); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.35); }
+    .plat-Yango   { background: rgba(249, 115, 22, 0.2); color: #fdba74; border-color: rgba(249, 115, 22, 0.45); }
+    .plat-Watchit { background: rgba(234, 179, 8, 0.2); color: #fde047; border-color: rgba(234, 179, 8, 0.45); }
+
+    /* =====================================================================
+       Grid View
+       ===================================================================== */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .media-card {
+      background: linear-gradient(180deg, var(--bg-elevated), var(--bg-surface));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .progress-box {
+      background: rgba(9, 12, 18, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #22c55e);
+      border-radius: var(--radius-pill);
+      transition: width 0.2s ease;
+    }
+
+    .card-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .cycle-status-btn {
+      appearance: none;
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background: linear-gradient(180deg, rgba(30, 39, 60, 0.95), rgba(17, 22, 34, 0.95));
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .cycle-status-btn:hover {
+      background: var(--bg-hover);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .cycle-status-btn:active {
+      transform: scale(0.99);
+    }
+
+    .cycle-status-btn.cycle-watching {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+
+    .cycle-status-btn.cycle-completed {
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #bbf7d0;
+    }
+
+    .cycle-status-btn.cycle-upcoming {
+      border-color: rgba(168, 85, 247, 0.5);
+      color: #e9d5ff;
+    }
+
+    .cycle-status-btn.cycle-watchlist {
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+    }
+
+    /* =====================================================================
+       Table View
+       ===================================================================== */
+    .table-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      box-shadow: var(--shadow-card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: right;
+      vertical-align: middle;
+      font-size: 0.88rem;
+    }
+
+    th {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    /* =====================================================================
+       Empty State & Toast
+       ===================================================================== */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--text-secondary);
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: calc(100vw - 40px);
+    }
+
+    .toast {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-right: 4px solid var(--accent);
+      color: var(--text-primary);
+      padding: 11px 15px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-card);
+      font-size: 0.88rem;
+    }
+
+    .toast.success { border-right-color: var(--status-completed); }
+    .toast.error { border-right-color: var(--danger); }
+
+    /* =====================================================================
+       Modals
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1500;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 18px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .modal-body {
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 14px 18px;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <h1>مكتبة الأفلام والمسلسلات</h1>
+        <p id="librarySubtitle">تطبيق مستقل أوفلاين — حفظ تلقائي محلي واستيراد/تصدير JSON</p>
+      </div>
+      <div class="toolbar-actions">
+        <button id="btnAdd" class="btn btn-primary" type="button">+ إضافة عنصر</button>
+        <div class="view-toggle" role="group" aria-label="تبديل العرض">
+          <button id="btnViewGrid" class="active" type="button">كروت</button>
+          <button id="btnViewTable" type="button">جدول</button>
+        </div>
+        <button id="btnExport" class="btn" type="button">تصدير JSON</button>
+        <button id="btnImport" class="btn" type="button">استيراد JSON</button>
+        <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+        <button id="btnLoadDefault" class="btn btn-danger" type="button">إعادة ضبط / تحميل الافتراضي (69)</button>
+      </div>
+    </header>
+
+    <!-- Quick Stats -->
+    <section id="statsGrid" class="stats-grid" aria-label="إحصائيات سريعة"></section>
+
+    <!-- Filters -->
+    <section class="filters-panel" aria-label="بحث وفلترة">
+      <input id="searchInput" class="input" type="search" placeholder="ابحث بالاسم أو المنصة أو الملاحظات..." />
+      <select id="typeFilter" class="select" aria-label="فلترة حسب النوع">
+        <option value="all">كل الأنواع</option>
+        <option value="series">مسلسلات</option>
+        <option value="movie">أفلام</option>
+      </select>
+      <select id="statusFilter" class="select" aria-label="فلترة حسب الحالة">
+        <option value="all">كل الحالات</option>
+        <option value="watching">بشوفه حالياً</option>
+        <option value="watchlist">ناوي أشوفه</option>
+        <option value="completed">خلصته</option>
+        <option value="upcoming">لسه منزلش</option>
+      </select>
+      <select id="platformFilter" class="select" aria-label="فلترة حسب المنصة">
+        <option value="all">كل المنصات</option>
+      </select>
+    </section>
+
+    <!-- Results Container -->
+    <main>
+      <div id="gridView" class="cards-grid"></div>
+      <div id="tableView" class="table-wrap hidden">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الاسم</th>
+              <th>النوع</th>
+              <th>المنصة</th>
+              <th>الحالة</th>
+              <th>الموسم / الحلقات</th>
+              <th>إجراءات سريعة</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty-state hidden">
+        <p>لا توجد عناصر مطابقة للبحث أو الفلاتر الحالية.</p>
+        <button id="btnClearFilters" class="btn" type="button">إعادة ضبط الفلاتر</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div id="itemModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="itemModalTitle">إضافة عنصر جديد</h2>
+        <button id="btnCloseItemModal" class="btn btn-sm" type="button">✕</button>
+      </div>
+      <form id="itemForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="fieldTitle">الاسم *</label>
+            <input id="fieldTitle" class="input" type="text" required placeholder="مثال: Stranger Things" />
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="fieldType">النوع</label>
+              <select id="fieldType" class="select">
+                <option value="series">مسلسل</option>
+                <option value="movie">فيلم</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fieldPlatform">المنصة</label>
+              <select id="fieldPlatform" class="select"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="fieldStatus">الحالة</label>
+            <select id="fieldStatus" class="select">
+              <option value="watchlist">ناوي أشوفه</option>
+              <option value="watching">بشوفه حالياً</option>
+              <option value="completed">خلصته</option>
+              <option value="upcoming">لسه منزلش</option>
+            </select>
+          </div>
+          <div id="seriesFields" class="form-row">
+            <div class="field">
+              <label for="fieldCurrentSeason">الموسم الحالي</label>
+              <input id="fieldCurrentSeason" class="input" type="number" min="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="fieldTotalSeasons">إجمالي المواسم</label>
+              <input id="fieldTotalSeasons" class="input" type="number" min="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="fieldCurrentEpisode">الحلقة الحالية</label>
+              <input id="fieldCurrentEpisode" class="input" type="number" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="fieldTotalEpisodes">إجمالي الحلقات</label>
+              <input id="fieldTotalEpisodes" class="input" type="number" min="0" value="1" />
+            </div>
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="fieldSeasonEpisodes">حلقات كل موسم (اختياري — مفصولة بفاصلة، مثال: 8, 10, 8)</label>
+              <input id="fieldSeasonEpisodes" class="input" type="text" placeholder="مثال: 8, 10, 8 (يُترك فارغاً لاستخدام الإجمالي الموحد)" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="fieldNotes">ملاحظات (اختياري)</label>
+            <textarea id="fieldNotes" class="textarea" rows="2" placeholder="أي ملاحظات شخصية..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btnCancelItemModal" class="btn" type="button">إلغاء</button>
+          <button class="btn btn-primary" type="submit">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (No window.confirm) -->
+  <div id="confirmModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal" style="max-width: 420px;">
+      <div class="modal-header">
+        <h2 id="confirmTitle">تأكيد الإجراء</h2>
+        <button id="btnCloseConfirmModal" class="btn btn-sm" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="margin: 0; color: var(--text-secondary);"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelConfirm" class="btn" type="button">إلغاء</button>
+        <button id="btnConfirmAction" class="btn btn-danger" type="button">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'movies_series_library_v2';
+      const LEGACY_KEYS = ['movies_series_library_v1', 'media_library_v1', 'watchlist_library_data'];
+
+      const PLATFORMS = [
+        'Netflix', 'Disney', 'Prime', 'Shahid', 'OSN',
+        'Starz', 'TOD', 'Laptop', 'Yango', 'Watchit'
+      ];
+
+      const STATUS_LABELS = {
+        all: 'الكل',
+        watching: 'بشوفه حالياً',
+        watchlist: 'ناوي أشوفه',
+        completed: 'خلصته',
+        upcoming: 'لسه منزلش'
+      };
+
+      const STATUS_CYCLE_ORDER = [
+        'watchlist',
+        'watching',
+        'completed',
+        'upcoming'
+      ];
+
+      const CONTEXTUAL_STATUS_ACTIONS = {
+        upcoming: {
+          label: 'نزل - ناوي أشوفه',
+          nextStatus: 'watchlist'
+        },
+        watchlist: {
+          label: 'ابدأ المشاهدة',
+          nextStatus: 'watching'
+        },
+        watching: {
+          label: 'خلصته',
+          nextStatus: 'completed'
+        },
+        completed: {
+          label: 'إرجاع لقائمة الإنتظار',
+          nextStatus: 'watchlist'
+        }
+      };
+
+      // Pre-seeded library: 23 series + 46 movies = 69 items
+      const DEFAULT_ITEMS = [
+        // Series (23)
+        { id: 's-01', title: 'فوبيا', type: 'series', platform: 'Starz', status: 'watching', currentSeason: 1, totalSeasons: 1, currentEpisode: 1, totalEpisodes: 15, notes: '' },
+        { id: 's-02', title: 'القصة الكاملة ٤', type: 'series', platform: 'Shahid', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 3, notes: '' },
+        { id: 's-03', title: 'القصة الكاملة ٥', type: 'series', platform: 'Shahid', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 3, notes: '' },
+        { id: 's-04', title: 'القاتل يرفع إيده', type: 'series', platform: 'Shahid', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 15, notes: '' },
+        { id: 's-05', title: 'Mouse', type: 'series', platform: 'Shahid', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 20, notes: '' },
+        { id: 's-06', title: 'Recap', type: 'series', platform: 'OSN', status: 'watching', currentSeason: 1, totalSeasons: 1, currentEpisode: 2, totalEpisodes: 6, notes: '' },
+        { id: 's-07', title: 'The Terminal List', type: 'series', platform: 'Prime', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 8, notes: '' },
+        { id: 's-08', title: 'The Night Manager', type: 'series', platform: 'Prime', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 12, notes: '' },
+        { id: 's-09', title: 'Reacher', type: 'series', platform: 'Prime', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 32, notes: '' },
+        { id: 's-10', title: 'Secret Invasion', type: 'series', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 6, notes: '' },
+        { id: 's-11', title: 'Wanda Vision', type: 'series', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 9, notes: '' },
+        { id: 's-12', title: 'Loki', type: 'series', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 12, notes: '' },
+        { id: 's-13', title: 'Daredevil', type: 'series', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 17, notes: '' },
+        { id: 's-14', title: 'Stranger Things', type: 'series', platform: 'Netflix', status: 'watching', currentSeason: 1, totalSeasons: 1, currentEpisode: 4, totalEpisodes: 8, notes: '' },
+        { id: 's-15', title: 'Lupin', type: 'series', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 8, notes: '' },
+        { id: 's-16', title: 'Berlin', type: 'series', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 8, notes: '' },
+        { id: 's-17', title: 'Unreal', type: 'series', platform: 'Netflix', status: 'watching', currentSeason: 1, totalSeasons: 1, currentEpisode: 5, totalEpisodes: 15, notes: '' },
+        { id: 's-18', title: 'Seven Dials', type: 'series', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 3, notes: '' },
+        { id: 's-19', title: '3 Body Problem', type: 'series', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 6, notes: '' },
+        { id: 's-20', title: 'I will Find You', type: 'series', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 8, notes: '' },
+        { id: 's-21', title: 'The Body', type: 'series', platform: 'Netflix', status: 'watching', currentSeason: 1, totalSeasons: 1, currentEpisode: 4, totalEpisodes: 8, notes: '' },
+        { id: 's-22', title: 'Squid Game', type: 'series', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 13, notes: '' },
+        { id: 's-23', title: 'Black Doves', type: 'series', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 12, notes: '' },
+
+        // Movies (46)
+        { id: 'm-01', title: 'Wonder Woman', type: 'movie', platform: 'OSN', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-02', title: 'The Shadows Edge', type: 'movie', platform: 'Laptop', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-03', title: 'Eternals', type: 'movie', platform: 'Laptop', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-04', title: 'Project Hail Mary', type: 'movie', platform: 'Prime', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-05', title: 'Spectre', type: 'movie', platform: 'Prime', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-06', title: 'Den Of Thieves', type: 'movie', platform: 'Shahid', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-07', title: 'Mile 22', type: 'movie', platform: 'Shahid', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-08', title: 'Blade Runner 2049', type: 'movie', platform: 'TOD', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-09', title: 'The Naked Gun', type: 'movie', platform: 'TOD', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-10', title: 'A Working Man', type: 'movie', platform: 'TOD', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-11', title: '28 Years Later', type: 'movie', platform: 'TOD', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-12', title: 'Flight Risk', type: 'movie', platform: 'TOD', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-13', title: 'Now You see Me', type: 'movie', platform: 'TOD', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-14', title: 'Den Of Thieves 2', type: 'movie', platform: 'TOD', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-15', title: 'Knives Out', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-16', title: 'Hypnotic', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-17', title: 'The Rip', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-18', title: 'Happy Gilmore 2', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-19', title: 'The Electric State', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-20', title: 'Back In Action', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-21', title: 'The Union', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-22', title: 'Little Brother', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-23', title: 'Black Bag', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-24', title: 'Sinners', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-25', title: 'The Suicide Squad', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-26', title: 'Mission Impossible', type: 'movie', platform: 'Netflix', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-27', title: 'Jungle Cruise', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-28', title: 'Thunderbolts', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-29', title: 'Iron Man 2', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-30', title: 'Iron Man 3', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-31', title: 'The Fantastic 4', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-32', title: 'The Amazing Spider-Man', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-33', title: 'The Amazing Spider-Man 2', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-34', title: 'Spider-Man Home Coming', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-35', title: 'Spider-Man Far From Home', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-36', title: 'Wakanda Forever', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-37', title: 'Ant-Man Quantumania', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-38', title: 'Deadpool & Wolverine', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-39', title: 'Shang-Chi', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-40', title: 'Black Widow', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-41', title: 'Captain America Brave New World', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-42', title: 'The Marvels', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-43', title: 'Thor', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-44', title: 'Thor The Dark World', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-45', title: 'Thor Ragnarok', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' },
+        { id: 'm-46', title: 'Thor Love And Thunder', type: 'movie', platform: 'Disney', status: 'watchlist', currentSeason: 1, totalSeasons: 1, currentEpisode: 0, totalEpisodes: 1, notes: '' }
+      ];
+
+      let state = {
+        items: [],
+        view: 'grid',
+        search: '',
+        type: 'all',
+        status: 'all',
+        platform: 'all',
+        editingId: null,
+        pendingConfirm: null
+      };
+
+      const els = {
+        subtitle: document.getElementById('librarySubtitle'),
+        statsGrid: document.getElementById('statsGrid'),
+        searchInput: document.getElementById('searchInput'),
+        typeFilter: document.getElementById('typeFilter'),
+        statusFilter: document.getElementById('statusFilter'),
+        platformFilter: document.getElementById('platformFilter'),
+        gridView: document.getElementById('gridView'),
+        tableView: document.getElementById('tableView'),
+        tableBody: document.getElementById('tableBody'),
+        emptyState: document.getElementById('emptyState'),
+        btnAdd: document.getElementById('btnAdd'),
+        btnViewGrid: document.getElementById('btnViewGrid'),
+        btnViewTable: document.getElementById('btnViewTable'),
+        btnExport: document.getElementById('btnExport'),
+        btnImport: document.getElementById('btnImport'),
+        importFileInput: document.getElementById('importFileInput'),
+        btnLoadDefault: document.getElementById('btnLoadDefault'),
+        btnClearFilters: document.getElementById('btnClearFilters'),
+        itemModalBackdrop: document.getElementById('itemModalBackdrop'),
+        itemModalTitle: document.getElementById('itemModalTitle'),
+        itemForm: document.getElementById('itemForm'),
+        fieldTitle: document.getElementById('fieldTitle'),
+        fieldType: document.getElementById('fieldType'),
+        fieldPlatform: document.getElementById('fieldPlatform'),
+        fieldStatus: document.getElementById('fieldStatus'),
+        seriesFields: document.getElementById('seriesFields'),
+        fieldCurrentSeason: document.getElementById('fieldCurrentSeason'),
+        fieldTotalSeasons: document.getElementById('fieldTotalSeasons'),
+        fieldCurrentEpisode: document.getElementById('fieldCurrentEpisode'),
+        fieldTotalEpisodes: document.getElementById('fieldTotalEpisodes'),
+        fieldSeasonEpisodes: document.getElementById('fieldSeasonEpisodes'),
+        fieldNotes: document.getElementById('fieldNotes'),
+        btnCloseItemModal: document.getElementById('btnCloseItemModal'),
+        btnCancelItemModal: document.getElementById('btnCancelItemModal'),
+        confirmModalBackdrop: document.getElementById('confirmModalBackdrop'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmMessage: document.getElementById('confirmMessage'),
+        btnCloseConfirmModal: document.getElementById('btnCloseConfirmModal'),
+        btnCancelConfirm: document.getElementById('btnCancelConfirm'),
+        btnConfirmAction: document.getElementById('btnConfirmAction'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      function cloneDefaults() {
+        return DEFAULT_ITEMS.map(item => ({ ...item, seasonEpisodes: [] }));
+      }
+
+      function normalizeStatus(rawStatus) {
+        const s = String(rawStatus || '').toLowerCase().trim();
+        if (s === 'watching') return 'watching';
+        if (s === 'completed' || s === 'done') return 'completed';
+        if (s === 'upcoming' || s === 'unreleased' || s === 'not_released') return 'upcoming';
+        if (s === 'onhold' || s === 'on_hold' || s === 'watchlist') return 'watchlist';
+        return 'watchlist';
+      }
+
+      function normalizePlatform(rawPlatform) {
+        const found = PLATFORMS.find(p => p.toLowerCase() === String(rawPlatform || '').trim().toLowerCase());
+        return found || 'Netflix';
+      }
+
+      function normalizeSeasonEpisodes(rawMap) {
+        if (!rawMap) return [];
+        if (Array.isArray(rawMap)) {
+          return rawMap
+            .map(v => Math.max(0, Math.floor(Number(v) || 0)))
+            .filter(v => v > 0);
+        }
+        if (typeof rawMap === 'object') {
+          const entries = Object.entries(rawMap)
+            .map(([k, v]) => [Number(k), Math.max(0, Math.floor(Number(v) || 0))])
+            .filter(([k, v]) => Number.isFinite(k) && k >= 1 && v > 0)
+            .sort((a, b) => a[0] - b[0]);
+          if (!entries.length) return [];
+          const maxSeason = entries[entries.length - 1][0];
+          const arr = [];
+          for (let s = 1; s <= maxSeason; s++) {
+            const found = entries.find(([k]) => k === s);
+            arr.push(found ? found[1] : 0);
+          }
+          return arr;
+        }
+        if (typeof rawMap === 'string') {
+          return rawMap
+            .split(/[,،\s]+/)
+            .map(s => s.trim())
+            .filter(Boolean)
+            .map(v => Math.max(0, Math.floor(Number(v) || 0)))
+            .filter(v => v > 0);
+        }
+        return [];
+      }
+
+      function normalizeItem(raw, index) {
+        const type = raw && raw.type === 'movie' ? 'movie' : 'series';
+        const parsedSeasonEpisodes = normalizeSeasonEpisodes(raw && raw.seasonEpisodes);
+        const derivedSeasonsFromMap = parsedSeasonEpisodes.length;
+        const totalSeasons = Math.max(
+          1,
+          Number(raw && raw.totalSeasons) || 1,
+          derivedSeasonsFromMap
+        );
+        const currentSeason = Math.min(totalSeasons, Math.max(1, Number(raw && raw.currentSeason) || 1));
+        const mapTotalEpisodes = parsedSeasonEpisodes.reduce((sum, n) => sum + n, 0);
+        const totalEpisodes = type === 'movie'
+          ? Math.max(1, Number(raw && raw.totalEpisodes) || 1)
+          : (mapTotalEpisodes > 0 ? mapTotalEpisodes : Math.max(0, Number(raw && raw.totalEpisodes) || 0));
+        const currentEpisode = Math.max(0, Number(raw && raw.currentEpisode) || 0);
+
+        return {
+          id: (raw && raw.id) ? String(raw.id) : `item-${Date.now()}-${index}`,
+          title: String((raw && raw.title) || 'بدون عنوان').trim(),
+          type,
+          platform: normalizePlatform(raw && raw.platform),
+          status: normalizeStatus(raw && raw.status),
+          currentSeason,
+          totalSeasons,
+          seasonEpisodes: type === 'series' ? parsedSeasonEpisodes : [],
+          currentEpisode,
+          totalEpisodes,
+          notes: String((raw && raw.notes) || '')
+        };
+      }
+
+      function getSeasonEpisodeCount(item, seasonNum) {
+        const list = Array.isArray(item.seasonEpisodes) ? item.seasonEpisodes : [];
+        const idx = Math.max(0, (Number(seasonNum) || 1) - 1);
+        if (list.length > idx && list[idx] > 0) {
+          return list[idx];
+        }
+        return 0;
+      }
+
+      function getTotalEpisodesForItem(item) {
+        if (item.type === 'movie') return Math.max(1, Number(item.totalEpisodes) || 1);
+        const list = Array.isArray(item.seasonEpisodes) ? item.seasonEpisodes : [];
+        const sum = list.reduce((acc, n) => acc + (Number(n) || 0), 0);
+        return sum > 0 ? sum : Math.max(0, Number(item.totalEpisodes) || 0);
+      }
+
+      function readStorage(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function writeStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function saveItems() {
+        writeStorage(STORAGE_KEY, JSON.stringify(state.items));
+      }
+
+      function loadItems() {
+        const candidates = [STORAGE_KEY, ...LEGACY_KEYS];
+        for (const key of candidates) {
+          const raw = readStorage(key);
+          if (!raw) continue;
+          try {
+            const parsed = JSON.parse(raw);
+            const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.items) ? parsed.items : null);
+            if (list && list.length > 0) {
+              state.items = list.map(normalizeItem);
+              if (key !== STORAGE_KEY) {
+                saveItems();
+              }
+              return;
+            }
+          } catch (err) {
+            // Continue fallback if storage entry is corrupted
+          }
+        }
+        state.items = cloneDefaults();
+        saveItems();
+      }
+
+      function populatePlatformSelects() {
+        const filterOpts = ['<option value="all">كل المنصات</option>']
+          .concat(PLATFORMS.map(p => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`));
+        els.platformFilter.innerHTML = filterOpts.join('');
+
+        const formOpts = PLATFORMS.map(p => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`);
+        els.fieldPlatform.innerHTML = formOpts.join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str).replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type) {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type || ''}`;
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.remove();
+        }, 3200);
+      }
+
+      function getFilteredItems() {
+        const q = state.search.trim().toLowerCase();
+        return state.items.filter(item => {
+          if (state.type !== 'all' && item.type !== state.type) return false;
+          if (state.status !== 'all' && item.status !== state.status) return false;
+          if (state.platform !== 'all' && item.platform !== state.platform) return false;
+          if (q) {
+            const hay = `${item.title} ${item.platform} ${item.notes}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function applyAutoComplete(item) {
+        if (item.type !== 'series') return;
+        const total = getTotalEpisodesForItem(item);
+        if (total > 0 && item.currentEpisode >= total) {
+          item.currentEpisode = total;
+          item.totalEpisodes = total;
+          item.currentSeason = Math.max(1, Number(item.totalSeasons) || 1);
+          item.status = 'completed';
+        }
+      }
+
+      function renderStats() {
+        const items = state.items;
+        const counts = {
+          all: items.length,
+          series: items.filter(i => i.type === 'series').length,
+          movie: items.filter(i => i.type === 'movie').length,
+          watching: items.filter(i => i.status === 'watching').length,
+          watchlist: items.filter(i => i.status === 'watchlist').length,
+          completed: items.filter(i => i.status === 'completed').length,
+          upcoming: items.filter(i => i.status === 'upcoming').length
+        };
+
+        const cards = [
+          { key: 'status:all', label: 'الكل', value: counts.all, active: state.status === 'all' && state.type === 'all' },
+          { key: 'type:series', label: 'مسلسلات', value: counts.series, active: state.type === 'series' },
+          { key: 'type:movie', label: 'أفلام', value: counts.movie, active: state.type === 'movie' },
+          { key: 'status:watching', label: 'بشوفه حالياً', value: counts.watching, active: state.status === 'watching' },
+          { key: 'status:watchlist', label: 'ناوي أشوفه', value: counts.watchlist, active: state.status === 'watchlist' },
+          { key: 'status:completed', label: 'خلصته', value: counts.completed, active: state.status === 'completed' },
+          { key: 'status:upcoming', label: 'لسه منزلش', value: counts.upcoming, active: state.status === 'upcoming' }
+        ];
+
+        els.statsGrid.innerHTML = cards.map(c => `
+          <button type="button" class="stat-card ${c.active ? 'active' : ''}" data-stat="${escapeAttr(c.key)}">
+            <span class="stat-label">${escapeHtml(c.label)}</span>
+            <span class="stat-value">${c.value}</span>
+          </button>
+        `).join('');
+
+        els.subtitle.textContent = `إجمالي العناصر: ${counts.all} (${counts.series} مسلسل • ${counts.movie} فيلم) — حفظ محلي أوفلاين`;
+      }
+
+      function getProgressInfo(item) {
+        if (item.type === 'movie') {
+          const pct = item.status === 'completed' ? 100 : 0;
+          return { text: item.status === 'completed' ? 'تمت المشاهدة' : 'فيلم', pct };
+        }
+        const total = getTotalEpisodesForItem(item);
+        const cur = item.currentEpisode || 0;
+        const pct = total > 0 ? Math.min(100, Math.round((cur / total) * 100)) : 0;
+        const seasonEpTotal = getSeasonEpisodeCount(item, item.currentSeason);
+        const seasonText = `م ${item.currentSeason}/${item.totalSeasons}`;
+        let epText;
+        if (seasonEpTotal > 0) {
+          const list = item.seasonEpisodes || [];
+          const priorSum = list.slice(0, Math.max(0, item.currentSeason - 1)).reduce((a, b) => a + b, 0);
+          const inSeasonCur = Math.max(0, Math.min(seasonEpTotal, cur - priorSum));
+          epText = `ح ${inSeasonCur}/${seasonEpTotal}`;
+        } else {
+          epText = total > 0 ? `ح ${cur}/${total}` : `ح ${cur}`;
+        }
+        return { text: `${seasonText} • ${epText}`, pct };
+      }
+
+      function getNextStatus(currentStatus) {
+        const normalized = normalizeStatus(currentStatus);
+        const actionConfig = CONTEXTUAL_STATUS_ACTIONS[normalized];
+        if (actionConfig) return actionConfig.nextStatus;
+        const idx = STATUS_CYCLE_ORDER.indexOf(normalized);
+        return STATUS_CYCLE_ORDER[(idx + 1) % STATUS_CYCLE_ORDER.length];
+      }
+
+      function getContextualStatusAction(currentStatus) {
+        const normalized = normalizeStatus(currentStatus);
+        return CONTEXTUAL_STATUS_ACTIONS[normalized] || {
+          label: 'تبديل سريع للحالة',
+          nextStatus: getNextStatus(normalized)
+        };
+      }
+
+      function renderCycleStatusButton(item, compact) {
+        const current = normalizeStatus(item.status);
+        const actionConfig = getContextualStatusAction(current);
+        const next = actionConfig.nextStatus;
+        const nextLabel = STATUS_LABELS[next];
+        const extraClass = compact ? 'btn-sm' : '';
+        return `
+          <button
+            type="button"
+            class="cycle-status-btn cycle-${current} ${extraClass}"
+            data-action="cycle-status"
+            data-id="${escapeAttr(item.id)}"
+            title="${escapeAttr(nextLabel)}"
+            aria-label="${escapeAttr(nextLabel)}"
+          >
+            <span>${escapeHtml(actionConfig.label)}</span>
+          </button>
+        `;
+      }
+
+      function renderGrid(filtered) {
+        els.gridView.innerHTML = filtered.map(item => {
+          const prog = getProgressInfo(item);
+          const typeLabel = item.type === 'series' ? 'مسلسل' : 'فيلم';
+          const episodeControls = item.type === 'series' ? `
+            <button type="button" class="btn btn-sm" data-action="ep-dec" data-id="${escapeAttr(item.id)}">- حلقة</button>
+            <button type="button" class="btn btn-sm" data-action="ep-inc" data-id="${escapeAttr(item.id)}">+ حلقة</button>
+            <button type="button" class="btn btn-sm" data-action="season-inc" data-id="${escapeAttr(item.id)}">+ موسم</button>
+          ` : '';
+
+          return `
+            <article class="media-card">
+              <div>
+                <div class="card-top">
+                  <h3 class="card-title">${escapeHtml(item.title)}</h3>
+                  <span class="badge status-${item.status}">${STATUS_LABELS[item.status]}</span>
+                </div>
+                <div class="card-badges">
+                  <span class="badge type-badge">${typeLabel}</span>
+                  <span class="badge plat-${escapeAttr(item.platform)}">${escapeHtml(item.platform)}</span>
+                </div>
+                ${item.notes ? `<p style="margin:8px 0 0;font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(item.notes)}</p>` : ''}
+              </div>
+
+              <div class="progress-box">
+                <div class="progress-meta">
+                  <span>${escapeHtml(prog.text)}</span>
+                  <span>${prog.pct}%</span>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill" style="width:${prog.pct}%"></div>
+                </div>
+              </div>
+
+              <div class="card-controls">
+                ${renderCycleStatusButton(item, false)}
+                ${episodeControls}
+                <button type="button" class="btn btn-sm" data-action="edit" data-id="${escapeAttr(item.id)}">تعديل</button>
+                <button type="button" class="btn btn-sm btn-danger" data-action="delete" data-id="${escapeAttr(item.id)}">حذف</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderTable(filtered) {
+        els.tableBody.innerHTML = filtered.map((item, idx) => {
+          const prog = getProgressInfo(item);
+          const typeLabel = item.type === 'series' ? 'مسلسل' : 'فيلم';
+          const episodeBtns = item.type === 'series' ? `
+            <button type="button" class="btn btn-sm" data-action="ep-dec" data-id="${escapeAttr(item.id)}">- حلقة</button>
+            <button type="button" class="btn btn-sm" data-action="ep-inc" data-id="${escapeAttr(item.id)}">+ حلقة</button>
+            <button type="button" class="btn btn-sm" data-action="season-inc" data-id="${escapeAttr(item.id)}">+ موسم</button>
+          ` : '';
+
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(item.title)}</strong></td>
+              <td><span class="badge type-badge">${typeLabel}</span></td>
+              <td><span class="badge plat-${escapeAttr(item.platform)}">${escapeHtml(item.platform)}</span></td>
+              <td><span class="badge status-${item.status}">${STATUS_LABELS[item.status]}</span></td>
+              <td>${escapeHtml(prog.text)}</td>
+              <td>
+                <div class="row-actions">
+                  ${renderCycleStatusButton(item, true)}
+                  ${episodeBtns}
+                  <button type="button" class="btn btn-sm" data-action="edit" data-id="${escapeAttr(item.id)}">تعديل</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-action="delete" data-id="${escapeAttr(item.id)}">حذف</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function render() {
+        renderStats();
+        const filtered = getFilteredItems();
+
+        els.btnViewGrid.classList.toggle('active', state.view === 'grid');
+        els.btnViewTable.classList.toggle('active', state.view === 'table');
+
+        if (filtered.length === 0) {
+          els.gridView.classList.add('hidden');
+          els.tableView.classList.add('hidden');
+          els.emptyState.classList.remove('hidden');
+          return;
+        }
+
+        els.emptyState.classList.add('hidden');
+        if (state.view === 'grid') {
+          els.gridView.classList.remove('hidden');
+          els.tableView.classList.add('hidden');
+          renderGrid(filtered);
+        } else {
+          els.tableView.classList.remove('hidden');
+          els.gridView.classList.add('hidden');
+          renderTable(filtered);
+        }
+      }
+
+      function openItemModal(item) {
+        state.editingId = item ? String(item.id) : null;
+        els.itemModalTitle.textContent = item ? 'تعديل عنصر' : 'إضافة عنصر جديد';
+        els.fieldTitle.value = item ? item.title : '';
+        els.fieldType.value = item ? item.type : 'series';
+        els.fieldPlatform.value = item ? item.platform : 'Netflix';
+        els.fieldStatus.value = item ? item.status : 'watchlist';
+        els.fieldCurrentSeason.value = item ? item.currentSeason : 1;
+        els.fieldTotalSeasons.value = item ? item.totalSeasons : 1;
+        els.fieldCurrentEpisode.value = item ? item.currentEpisode : 0;
+        els.fieldTotalEpisodes.value = item ? getTotalEpisodesForItem(item) : 1;
+        els.fieldSeasonEpisodes.value = (item && Array.isArray(item.seasonEpisodes) && item.seasonEpisodes.length)
+          ? item.seasonEpisodes.join(', ')
+          : '';
+        els.fieldNotes.value = item ? item.notes : '';
+        toggleSeriesFields();
+        els.itemModalBackdrop.classList.add('open');
+        els.fieldTitle.focus();
+      }
+
+      function closeItemModal() {
+        els.itemModalBackdrop.classList.remove('open');
+        state.editingId = null;
+      }
+
+      function toggleSeriesFields() {
+        els.seriesFields.classList.toggle('hidden', els.fieldType.value !== 'series');
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        state.pendingConfirm = onConfirm;
+        els.confirmTitle.textContent = title;
+        els.confirmMessage.textContent = message;
+        els.confirmModalBackdrop.classList.add('open');
+      }
+
+      function closeConfirm() {
+        els.confirmModalBackdrop.classList.remove('open');
+        state.pendingConfirm = null;
+      }
+
+      function handleItemAction(action, id, value) {
+        const targetId = String(id || '');
+        const item = state.items.find(i => String(i.id) === targetId);
+        if (!item) return;
+
+        if (action === 'edit') {
+          openItemModal(item);
+          return;
+        }
+
+        if (action === 'delete') {
+          openConfirm('حذف العنصر', `هل تريد حذف "${item.title}" من المكتبة؟`, () => {
+            state.items = state.items.filter(i => String(i.id) !== targetId);
+            saveItems();
+            render();
+            showToast('تم حذف العنصر', 'success');
+          });
+          return;
+        }
+
+        if (action === 'status-change' || action === 'set-status') {
+          item.status = normalizeStatus(value);
+          const total = getTotalEpisodesForItem(item);
+          if (item.status === 'completed' && item.type === 'series' && total > 0) {
+            item.currentEpisode = total;
+            item.totalEpisodes = total;
+          }
+          saveItems();
+          render();
+          showToast(`تم تحديث الحالة إلى: ${STATUS_LABELS[item.status]}`);
+          return;
+        }
+
+        if (action === 'cycle-status') {
+          const current = normalizeStatus(item.status);
+          const prevLabel = STATUS_LABELS[current];
+          const nextStatus = getNextStatus(current);
+          item.status = nextStatus;
+          const total = getTotalEpisodesForItem(item);
+          if (item.status === 'completed' && item.type === 'series' && total > 0) {
+            item.currentEpisode = total;
+            item.totalEpisodes = total;
+          }
+          saveItems();
+          render();
+          showToast(`${item.title}: ${prevLabel} ← ${STATUS_LABELS[nextStatus]}`);
+          return;
+        }
+
+        if (item.type !== 'series') return;
+
+        if (action === 'ep-inc') {
+          item.currentEpisode = Math.max(0, item.currentEpisode + 1);
+          if (item.status === 'watchlist' || item.status === 'upcoming') {
+            item.status = 'watching';
+          }
+          const list = Array.isArray(item.seasonEpisodes) ? item.seasonEpisodes : [];
+          if (list.length > 0) {
+            let acc = 0;
+            let activeSeason = 1;
+            for (let s = 1; s <= item.totalSeasons; s++) {
+              const sCount = getSeasonEpisodeCount(item, s);
+              if (sCount > 0 && item.currentEpisode > acc + sCount && s < item.totalSeasons) {
+                acc += sCount;
+                activeSeason = s + 1;
+              } else {
+                activeSeason = s;
+                break;
+              }
+            }
+            item.currentSeason = activeSeason;
+          }
+          applyAutoComplete(item);
+          saveItems();
+          render();
+          return;
+        }
+
+        if (action === 'ep-dec') {
+          item.currentEpisode = Math.max(0, item.currentEpisode - 1);
+          const total = getTotalEpisodesForItem(item);
+          if (item.status === 'completed' && total > 0 && item.currentEpisode < total) {
+            item.status = 'watching';
+          }
+          saveItems();
+          render();
+          return;
+        }
+
+        if (action === 'season-inc') {
+          item.currentSeason = Math.max(1, item.currentSeason + 1);
+          if (item.currentSeason > item.totalSeasons) {
+            item.totalSeasons = item.currentSeason;
+          }
+          const list = Array.isArray(item.seasonEpisodes) ? item.seasonEpisodes : [];
+          if (list.length > 0) {
+            const priorSum = list.slice(0, item.currentSeason - 1).reduce((a, b) => a + b, 0);
+            if (item.currentEpisode < priorSum) {
+              item.currentEpisode = priorSum;
+            }
+          }
+          if (item.status === 'watchlist' || item.status === 'upcoming') {
+            item.status = 'watching';
+          }
+          saveItems();
+          render();
+          showToast(`تم الانتقال إلى الموسم ${item.currentSeason}`);
+        }
+      }
+
+      function exportJson() {
+        try {
+          const payload = JSON.stringify(state.items, null, 2);
+          const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `movies_series_library_${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('تم تصدير ملف JSON بنجاح', 'success');
+        } catch (err) {
+          showToast('تعذر تصدير الملف', 'error');
+        }
+      }
+
+      function importJsonFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.items) ? parsed.items : null);
+            if (!list) {
+              showToast('صيغة JSON غير صالحة', 'error');
+              return;
+            }
+            state.items = list.map(normalizeItem);
+            saveItems();
+            render();
+            showToast(`تم استيراد ${state.items.length} عنصر بنجاح`, 'success');
+          } catch (err) {
+            showToast('فشل قراءة ملف JSON', 'error');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+        els.importFileInput.value = '';
+      }
+
+      function bindEvents() {
+        populatePlatformSelects();
+
+        els.btnAdd.addEventListener('click', () => openItemModal(null));
+        els.btnViewGrid.addEventListener('click', () => { state.view = 'grid'; render(); });
+        els.btnViewTable.addEventListener('click', () => { state.view = 'table'; render(); });
+        els.btnExport.addEventListener('click', exportJson);
+        els.btnImport.addEventListener('click', () => els.importFileInput.click());
+        els.importFileInput.addEventListener('change', e => importJsonFile(e.target.files && e.target.files[0]));
+
+        els.btnLoadDefault.addEventListener('click', () => {
+          openConfirm(
+            'إعادة ضبط / تحميل الافتراضي (69)',
+            'سيتم استبدال البيانات الحالية بالقائمة الافتراضية الكاملة (23 مسلسلاً + 46 فيلماً).',
+            () => {
+              state.items = cloneDefaults();
+              saveItems();
+              render();
+              showToast('تم تحميل القائمة الافتراضية (69 عنصر)', 'success');
+            }
+          );
+        });
+
+        els.statsGrid.addEventListener('click', e => {
+          const card = e.target.closest('[data-stat]');
+          if (!card) return;
+          const [kind, val] = card.dataset.stat.split(':');
+          if (kind === 'type') {
+            state.type = val;
+          } else {
+            state.status = val;
+            state.type = 'all';
+          }
+          els.typeFilter.value = state.type;
+          els.statusFilter.value = state.status;
+          render();
+        });
+
+        els.searchInput.addEventListener('input', e => { state.search = e.target.value; render(); });
+        els.typeFilter.addEventListener('change', e => { state.type = e.target.value; render(); });
+        els.statusFilter.addEventListener('change', e => { state.status = e.target.value; render(); });
+        els.platformFilter.addEventListener('change', e => { state.platform = e.target.value; render(); });
+
+        els.btnClearFilters.addEventListener('click', () => {
+          state.search = '';
+          state.type = 'all';
+          state.status = 'all';
+          state.platform = 'all';
+          els.searchInput.value = '';
+          els.typeFilter.value = 'all';
+          els.statusFilter.value = 'all';
+          els.platformFilter.value = 'all';
+          render();
+        });
+
+        const onContainerClick = e => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn || btn.tagName === 'SELECT') return;
+          handleItemAction(btn.dataset.action, btn.dataset.id, btn.dataset.status);
+        };
+
+        els.gridView.addEventListener('click', onContainerClick);
+        els.tableBody.addEventListener('click', onContainerClick);
+
+        els.fieldType.addEventListener('change', toggleSeriesFields);
+        els.btnCloseItemModal.addEventListener('click', closeItemModal);
+        els.btnCancelItemModal.addEventListener('click', closeItemModal);
+        els.itemModalBackdrop.addEventListener('click', e => {
+          if (e.target === els.itemModalBackdrop) closeItemModal();
+        });
+
+        els.itemForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const title = els.fieldTitle.value.trim();
+          if (!title) return;
+
+          const type = els.fieldType.value === 'movie' ? 'movie' : 'series';
+          const seasonEpisodes = type === 'series'
+            ? normalizeSeasonEpisodes(els.fieldSeasonEpisodes.value)
+            : [];
+          const mapTotalEpisodes = seasonEpisodes.reduce((sum, n) => sum + n, 0);
+          const totalSeasons = Math.max(
+            1,
+            Number(els.fieldTotalSeasons.value) || 1,
+            seasonEpisodes.length
+          );
+          const currentSeason = Math.min(totalSeasons, Math.max(1, Number(els.fieldCurrentSeason.value) || 1));
+          const totalEpisodes = type === 'movie'
+            ? 1
+            : (mapTotalEpisodes > 0 ? mapTotalEpisodes : Math.max(0, Number(els.fieldTotalEpisodes.value) || 0));
+          const currentEpisode = type === 'movie' ? 0 : Math.max(0, Number(els.fieldCurrentEpisode.value) || 0);
+
+          const payload = {
+            id: state.editingId || `custom-${Date.now()}`,
+            title,
+            type,
+            platform: normalizePlatform(els.fieldPlatform.value),
+            status: normalizeStatus(els.fieldStatus.value),
+            currentSeason,
+            totalSeasons,
+            seasonEpisodes,
+            currentEpisode,
+            totalEpisodes,
+            notes: els.fieldNotes.value.trim()
+          };
+          applyAutoComplete(payload);
+
+          if (state.editingId) {
+            state.items = state.items.map(i => String(i.id) === String(state.editingId) ? payload : i);
+            showToast('تم تحديث العنصر', 'success');
+          } else {
+            state.items.unshift(payload);
+            showToast('تمت إضافة العنصر', 'success');
+          }
+
+          saveItems();
+          closeItemModal();
+          render();
+        });
+
+        els.btnCloseConfirmModal.addEventListener('click', closeConfirm);
+        els.btnCancelConfirm.addEventListener('click', closeConfirm);
+        els.confirmModalBackdrop.addEventListener('click', e => {
+          if (e.target === els.confirmModalBackdrop) closeConfirm();
+        });
+        els.btnConfirmAction.addEventListener('click', () => {
+          const fn = state.pendingConfirm;
+          closeConfirm();
+          if (typeof fn === 'function') fn();
+        });
+      }
+
+      loadItems();
+      bindEvents();
+      render();
+    })();
+  </script>
+</body>
+</html>
